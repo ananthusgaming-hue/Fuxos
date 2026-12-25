@@ -1,0 +1,74 @@
+
+name: FlowLite OS Builder
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            live-build \
+            debootstrap \
+            squashfs-tools \
+            xorriso \
+            grub-pc-bin \
+            grub-efi-amd64-bin \
+            mtools \
+            dosfstools
+
+      - name: Configure Debian
+        run: |
+          sudo lb config \
+            --mode debian \
+            --distribution trixie \
+            --architectures amd64 \
+            --binary-images iso-hybrid \
+            --archive-areas "main contrib non-free non-free-firmware" \
+            --apt-recommends false \
+            --iso-volume FLOWLITE_OS
+
+      - name: Create desktop package list
+        run: |
+          sudo mkdir -p config/package-lists
+          sudo tee config/package-lists/flowlite.list.chroot <<'EOF'
+          xfce4
+          xfce4-terminal
+          thunar
+          lightdm
+          lightdm-gtk-greeter
+          network-manager
+          network-manager-gnome
+          picom
+          plank
+          papirus-icon-theme
+          fonts-noto
+          pavucontrol
+          firefox-esr
+          mousepad
+          xfce4-screenshooter
+          EOF
+
+      - name: Build ISO
+        run: |
+          sudo lb build
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlowLite-OS
+          path: live-image-amd64.hybrid.iso
+          if-no-files-found: error
+          retention-days: 7
