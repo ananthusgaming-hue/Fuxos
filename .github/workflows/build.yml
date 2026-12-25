@@ -1,0 +1,28 @@
+
+name: FlowLite OS Builder
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build FlowLite OS
+        run: sudo bash build.sh
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlowLite-OS-ISO
+          path: FlowLite-OS.iso
+          if-no-files-found: error
+          retention-days: 7
