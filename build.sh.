@@ -1,0 +1,93 @@
+
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+echo "=================================="
+echo "       FLOWLITE OS BUILDER"
+echo "=================================="
+
+# Install required build tools
+apt-get update
+apt-get install -y \
+  live-build \
+  debootstrap \
+  squashfs-tools \
+  xorriso \
+  grub-pc-bin \
+  grub-efi-amd64-bin \
+  mtools \
+  dosfstools
+
+# Configure desktop packages
+mkdir -p config/package-lists
+
+cat > config/package-lists/flowlite.list.chroot <<'EOF'
+# LXQt desktop
+lxqt-core
+lxqt-panel
+lxqt-session
+lxqt-config
+lxqt-powermanagement
+
+# Window manager
+openbox
+obconf-qt
+
+# File manager and terminal
+pcmanfm-qt
+qterminal
+
+# Login and display
+xserver-xorg
+lightdm
+lightdm-gtk-greeter
+
+# Network
+network-manager
+network-manager-gnome
+wpasupplicant
+
+# Deepin-inspired appearance
+picom
+plank
+papirus-icon-theme
+arc-theme
+fonts-noto
+
+# Applications
+firefox-esr
+pavucontrol
+mousepad
+EOF
+
+echo "Configuring Debian 13..."
+
+lb config \
+  --mode debian \
+  --distribution trixie \
+  --architectures amd64 \
+  --binary-images iso-hybrid \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --apt-recommends false \
+  --iso-volume FLOWLITE_OS
+
+echo "Building FlowLite OS..."
+
+lb build
+
+ISO=$(find . -maxdepth 1 -type f -name '*.iso' | head -n 1)
+
+if [ -z "$ISO" ]; then
+  echo "ERROR: ISO not found!"
+  exit 1
+fi
+
+cp "$ISO" FlowLite-OS.iso
+
+echo "=================================="
+echo "FLOWLITE OS BUILD COMPLETED"
+echo "=================================="
+
+ls -lh FlowLite-OS.iso
